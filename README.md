@@ -1,5 +1,7 @@
 # Fourier neural operator vs. CNN for phase-field dynamics: what transfers across resolutions
 
+> **AI-assisted self-study reproduction.** Most of the code, figures and text here were written by AI coding assistants (Claude and Codex) as a learning exercise. It reproduces published results on a small scale and is not independent research.
+
 Neural operators (Li et al., ICLR 2021; Kovachki et al., JMLR 2023) are meant to learn maps between *functions* rather than between fixed-size arrays. The practical claim is that a model trained on one grid can be evaluated on another. This repository tests that claim, and its limits, on the 1D Allen–Cahn equation, a minimal phase-field model of phase separation:
 
 $$u_t=\varepsilon^2u_{xx}+u-u^3,\qquad x\in[0,1)\ \text{periodic},\quad \varepsilon=0.03 .$$
@@ -27,7 +29,7 @@ What this shows:
 
 * **On the grid it was trained on, the CNN is about 5× more accurate.** Being a neural operator does not make a model more accurate per se.
 * **On other grids the FNO's error does not change at all** (5.46e-4, 5.47e-4, 5.48e-4), while the CNN's grows about 200× and approaches the trivial "predict no change" baseline. The CNN's kernels are 9 *grid points* wide. On a finer grid they cover a smaller physical neighbourhood, so the learned stencil for $\varepsilon^2u_{xx}$ becomes the wrong operator. The FNO's spectral weights are attached to physical wavenumbers, and the same weights apply on any grid.
-* **The FNO is worse on inputs with finer features than it was trained on** (2.5e-2 vs 6.2e-3 for the CNN). Resolution invariance is not the same thing as generalisation to a new input distribution. I have not pinned down why the FNO degrades more here. One hypothesis to test: global Fourier weights may fit the training spectrum more tightly than a local stencil does.
+* **The FNO is worse on inputs with finer features than it was trained on** (2.5e-2 vs 6.2e-3 for the CNN). Resolution invariance is not the same thing as generalisation to a new input distribution. Why the FNO degrades more here is not yet pinned down. One hypothesis to test: global Fourier weights may fit the training spectrum more tightly than a local stencil does.
   * [Energy above the 64-point Nyquist frequency](experiments/aliasing.py) ($|k|>32$, pooled over 100 fields on 256 points, seed 0, $t=0$ → $0.05$)
     * $\ell=0.06$ — $4.44\times10^{-32}$ → $1.52\times10^{-12}$
     * $\ell=0.03$ — $9.25\times10^{-10}$ → $7.07\times10^{-8}$
