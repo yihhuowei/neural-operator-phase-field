@@ -28,6 +28,9 @@ What this shows:
 * **On the grid it was trained on, the CNN is about 5× more accurate.** Being a neural operator does not make a model more accurate per se.
 * **On other grids the FNO's error does not change at all** (5.46e-4, 5.47e-4, 5.48e-4), while the CNN's grows about 200× and approaches the trivial "predict no change" baseline. The CNN's kernels are 9 *grid points* wide. On a finer grid they cover a smaller physical neighbourhood, so the learned stencil for $\varepsilon^2u_{xx}$ becomes the wrong operator. The FNO's spectral weights are attached to physical wavenumbers, and the same weights apply on any grid.
 * **The FNO is worse on inputs with finer features than it was trained on** (2.5e-2 vs 6.2e-3 for the CNN). Resolution invariance is not the same thing as generalisation to a new input distribution. I have not pinned down why the FNO degrades more here. One hypothesis to test: global Fourier weights may fit the training spectrum more tightly than a local stencil does.
+  * [Energy above the 64-point Nyquist frequency](experiments/aliasing.py) ($|k|>32$, pooled over 100 fields on 256 points, seed 0, $t=0$ → $0.05$)
+    * $\ell=0.06$ — $4.44\times10^{-32}$ → $1.52\times10^{-12}$
+    * $\ell=0.03$ — $9.25\times10^{-10}$ → $7.07\times10^{-8}$
 * **The residual connection matters for the FNO.** An earlier run with the FNO predicting $u(t+0.05)$ directly (`FNO1d(residual=False)`) had twice the one-step error (1.1e-3). Its error also grew with resolution (1.8e-3 at 128 points, 2.4e-3 at 256). The likely reason is that, without the skip connection, the network has to reproduce all of $u$, including modes above the 16-mode cutoff, through its pointwise layers alone. The fair comparison gives both models the same skip connection.
 * **Rollouts** (right panel): applying the learned step 10 times, to $t=0.5$, twice past the training horizon, gives final errors of 1.7e-3 (FNO) and 3.8e-4 (CNN). The FNO's error grows faster once it leaves the training time range.
 * **Speed:** on a laptop CPU, the FNO evaluates 100 samples on 256 points in 0.11 s, against 0.34 s for the reference solver. That is a modest 3× gain, because this solver is already cheap. Speed-ups matter for stiff 2D/3D problems, not for this one.
@@ -37,18 +40,19 @@ What this shows:
 ```
 nopf/solver.py          semi-implicit Fourier spectral Allen–Cahn solver, Gaussian random fields
 nopf/models.py          FNO1d (spectral convolution in plain PyTorch) and CNN1d baseline
-experiments/run_all.py  data generation, training, all numbers and the figure
+experiments/run_all.py  data generation, training, training metrics and the figure
 tests/test_core.py      solver fixed points and growth rate, first-order convergence in dt,
-                        resolution consistency of the spectral layer, FNO shapes on any grid
+                        spectral grid consistency and aliasing, FNO shapes on any grid
 ```
 
 ```bash
 pip install -r requirements.txt
 python -m pytest -q
+python experiments/aliasing.py
 python experiments/run_all.py   # ~4 min on an Apple-silicon GPU (MPS), ~40 min on CPU
 ```
 
-The script uses MPS or CUDA when available. Results differ between devices in the last digits. The numbers above come from an M-series GPU.
+The training script uses MPS or CUDA when available. Results differ between devices in the last digits. The numbers above come from an M-series GPU.
 
 ## Next steps
 

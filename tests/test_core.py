@@ -39,3 +39,19 @@ def test_fno_shapes():
     m = FNO1d(modes=8, width=8, layers=2)
     for n in [32, 64, 128]:
         assert m(torch.zeros(3, n)).shape == (3, n)
+
+
+def test_spectral_layer_aliasing_on_coarse_grid():
+    layer = SpectralConv1d(1, 1, 4)
+    with torch.no_grad():
+        layer.w.fill_(1)  # Keep modes 0 through 3 with unit gain.
+    x = torch.arange(256, dtype=torch.float64) / 256
+    for k in (2, 20, 40, 60, 62, 63):
+        f = torch.sin(2 * np.pi * k * x).float()[None, None]
+        fine = layer(f)[..., ::4]
+        coarse = layer(f[..., ::4])
+        if k in (62, 63):  # Fold to -2 and -1, inside the passband.
+            assert not torch.allclose(fine, coarse, atol=1e-5), k
+            assert torch.allclose(coarse, f[..., ::4], atol=1e-5), k
+        else:
+            assert torch.allclose(fine, coarse, atol=1e-5), k
